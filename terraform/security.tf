@@ -18,7 +18,7 @@ resource "aws_security_group" "cargowatch" {
     cidr_blocks = [trimspace(var.allowed_ip)]
   }
 
-  egress = []
+
 
   tags = {
     Name = "CargoWatch Security Group"
