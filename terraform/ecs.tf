@@ -79,3 +79,32 @@ resource "aws_ecs_task_definition" "cargowatch" {
     Name = "CargoWatch Task Definition"
   }
 }
+
+# CargoWatch ECS Fargate Service
+resource "aws_ecs_service" "cargowatch" {
+  name            = "cargowatch-service"
+  cluster         = aws_ecs_cluster.cargowatch.id
+  task_definition = aws_ecs_task_definition.cargowatch.arn
+  desired_count   = 1
+  launch_type     = "FARGATE"
+
+  deployment_minimum_healthy_percent = 0
+  deployment_maximum_percent         = 100
+
+  network_configuration {
+    subnets = [
+      aws_subnet.cargowatch_public_a.id,
+      aws_subnet.cargowatch_public_b.id
+    ]
+
+    security_groups = [
+      aws_security_group.cargowatch.id
+    ]
+
+    assign_public_ip = true
+  }
+
+  tags = {
+    Name = "CargoWatch ECS Service"
+  }
+}
