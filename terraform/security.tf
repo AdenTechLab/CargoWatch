@@ -46,3 +46,24 @@ resource "aws_security_group_rule" "cargowatch_egress_s3" {
   protocol          = "tcp"
   prefix_list_ids   = [data.aws_prefix_list.s3.id]
 }
+
+# CargoWatch VPC endpoint security group
+resource "aws_security_group" "cargowatch_endpoints" {
+  name        = "cargowatch-endpoints-security-group"
+  description = "Allow HTTPS from CargoWatch to private AWS endpoints"
+  vpc_id      = aws_vpc.cargowatch.id
+
+  ingress {
+    description     = "Allow HTTPS from CargoWatch application security group"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    security_groups = [aws_security_group.cargowatch.id]
+  }
+
+  egress = []
+
+  tags = {
+    Name = "CargoWatch Endpoints Security Group"
+  }
+}
