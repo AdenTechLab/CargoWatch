@@ -95,9 +95,76 @@
             color: #f87171;
         }
 
+        .section {
+            margin-bottom: 35px;
+        }
+
         .section-title {
             margin-bottom: 18px;
             font-size: 19px;
+        }
+
+        .incident-card {
+            background: #111c30;
+            border: 1px solid #7f3038;
+            border-left: 4px solid #f87171;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .incident-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .incident-id {
+            font-weight: bold;
+            color: #fca5a5;
+        }
+
+        .incident-description {
+            color: #e5e7eb;
+            margin-bottom: 15px;
+        }
+
+        .incident-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 22px;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .severity,
+        .status {
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .severity {
+            background: #451e25;
+            color: #f87171;
+        }
+
+        .status.success {
+            background: #123b2c;
+            color: #4ade80;
+        }
+
+        .status.failed {
+            background: #451e25;
+            color: #f87171;
+        }
+
+        .status.open {
+            background: #451e25;
+            color: #f87171;
         }
 
         .table-container {
@@ -125,19 +192,14 @@
             font-weight: normal;
         }
 
-        .status {
-            padding: 6px 11px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
+        .empty {
+            color: #94a3b8;
+            padding: 20px 0;
         }
 
-        .status.success {
-            background: #123b2c;
-        }
-
-        .status.failed {
-            background: #451e25;
+        .error {
+            color: #f87171;
+            margin-top: 15px;
         }
 
         .footer {
@@ -145,11 +207,6 @@
             text-align: center;
             margin-top: 30px;
             font-size: 12px;
-        }
-
-        .error {
-            color: #f87171;
-            margin-top: 15px;
         }
 
         @media (max-width: 800px) {
@@ -202,13 +259,21 @@
         </div>
 
         <div class="card">
-            <p>Success Rate</p>
-            <h2 id="success-rate">--</h2>
+            <p>Open Incidents</p>
+            <h2 class="failed" id="open-incidents">--</h2>
         </div>
 
     </section>
 
-    <section>
+    <section class="section">
+        <h2 class="section-title">Incident Management</h2>
+
+        <div id="incidents-container">
+            <p class="empty">Loading incidents...</p>
+        </div>
+    </section>
+
+    <section class="section">
         <h2 class="section-title">Recent Cargo Activity</h2>
 
         <div class="table-container">
@@ -242,69 +307,136 @@
 
 <script>
     async function loadCargoEvents() {
-        const errorMessage = document.getElementById("error-message");
+        const response = await fetch("/api/cargo/events");
+
+        if (!response.ok) {
+            throw new Error("Unable to retrieve cargo events.");
+        }
+
+        const data = await response.json();
+        const summary = data.summary;
+        const events = data.events;
+
+        document.getElementById("total-events").textContent =
+            summary.total_events;
+
+        document.getElementById("successful-events").textContent =
+            summary.successful_events;
+
+        document.getElementById("failed-events").textContent =
+            summary.failed_events;
+
+        const table = document.getElementById("events-table");
+        table.replaceChildren();
+
+        events.forEach(event => {
+            const row = document.createElement("tr");
+
+            [
+                event.awb,
+                event.event,
+                event.location
+            ].forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            const statusCell = document.createElement("td");
+            const badge = document.createElement("span");
+
+            badge.className = "status " +
+                (event.status === "SUCCESS" ? "success" : "failed");
+
+            badge.textContent = event.status;
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
+
+            const timestampCell = document.createElement("td");
+            timestampCell.textContent =
+                new Date(event.timestamp).toLocaleString();
+
+            row.appendChild(timestampCell);
+            table.appendChild(row);
+        });
+    }
+
+    async function loadIncidents() {
+        const response = await fetch("/api/incidents");
+
+        if (!response.ok) {
+            throw new Error("Unable to retrieve incidents.");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("open-incidents").textContent =
+            data.open_incidents;
+
+        const container =
+            document.getElementById("incidents-container");
+
+        container.replaceChildren();
+
+        if (data.incidents.length === 0) {
+            const message = document.createElement("p");
+            message.className = "empty";
+            message.textContent = "No open incidents detected.";
+            container.appendChild(message);
+            return;
+        }
+
+        data.incidents.forEach(incident => {
+            const card = document.createElement("div");
+            card.className = "incident-card";
+
+            const heading = document.createElement("div");
+            heading.className = "incident-header";
+
+            const incidentId = document.createElement("span");
+            incidentId.className = "incident-id";
+            incidentId.textContent = incident.incident_id;
+
+            const severity = document.createElement("span");
+            severity.className = "severity";
+            severity.textContent = incident.severity;
+
+            heading.append(incidentId, severity);
+
+            const description = document.createElement("p");
+            description.className = "incident-description";
+            description.textContent = incident.description;
+
+            const details = document.createElement("div");
+            details.className = "incident-details";
+
+            [
+                "AWB: " + incident.awb,
+                "Location: " + incident.location,
+                "Event: " + incident.event,
+                "Status: " + incident.status,
+                "Detected: " +
+                    new Date(incident.timestamp).toLocaleString()
+            ].forEach(value => {
+                const item = document.createElement("span");
+                item.textContent = value;
+                details.appendChild(item);
+            });
+
+            card.append(heading, description, details);
+            container.appendChild(card);
+        });
+    }
+
+    async function refreshDashboard() {
+        const errorMessage =
+            document.getElementById("error-message");
 
         try {
-            const response = await fetch("/api/cargo/events");
-
-            if (!response.ok) {
-                throw new Error("Unable to retrieve cargo events.");
-            }
-
-            const data = await response.json();
-            const summary = data.summary;
-            const events = data.events;
-
-            document.getElementById("total-events").textContent =
-                summary.total_events;
-
-            document.getElementById("successful-events").textContent =
-                summary.successful_events;
-
-            document.getElementById("failed-events").textContent =
-                summary.failed_events;
-
-            const successRate = summary.total_events > 0
-                ? Math.round(
-                    (summary.successful_events / summary.total_events) * 100
-                )
-                : 0;
-
-            document.getElementById("success-rate").textContent =
-                successRate + "%";
-
-            const table = document.getElementById("events-table");
-            table.innerHTML = "";
-
-            events.forEach(event => {
-                const row = document.createElement("tr");
-
-                const values = [
-                    event.awb,
-                    event.event,
-                    event.location,
-                    event.status,
-                    new Date(event.timestamp).toLocaleString()
-                ];
-
-                values.forEach((value, index) => {
-                    const cell = document.createElement("td");
-
-                    if (index === 3) {
-                        const badge = document.createElement("span");
-                        badge.className = "status " +
-                            (event.status === "SUCCESS" ? "success" : "failed");
-                        badge.textContent = event.status;
-                        cell.appendChild(badge);
-                    } else {
-                        cell.textContent = value;
-                    }
-
-                    row.appendChild(cell);
-                });
-
-                table.appendChild(row);
-            });
+            await Promise.all([
+                loadCargoEvents(),
+                loadIncidents()
+            ]);
 
             errorMessage.textContent = "";
 
@@ -313,8 +445,8 @@
         }
     }
 
-    loadCargoEvents();
-    setInterval(loadCargoEvents, 30000);
+    refreshDashboard();
+    setInterval(refreshDashboard, 30000);
 </script>
 
 </body>
