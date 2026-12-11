@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CargoWatch | Operations Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b1220;
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #111c30;
+            border-bottom: 1px solid #263449;
+            padding: 22px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            font-size: 23px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .brand span {
+            color: #38bdf8;
+        }
+
+        .live {
+            color: #4ade80;
+            font-size: 13px;
+        }
+
+        main {
+            max-width: 1400px;
+            margin: auto;
+            padding: 35px 5%;
+        }
+
+        .heading {
+            margin-bottom: 28px;
+        }
+
+        .heading h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .heading p {
+            color: #94a3b8;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 35px;
+        }
+
+        .card {
+            background: #111c30;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .card p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            font-size: 32px;
+            margin-top: 12px;
+        }
+
+        .success {
+            color: #4ade80;
+        }
+
+        .failed {
+            color: #f87171;
+        }
+
+        .section-title {
+            margin-bottom: 18px;
+            font-size: 19px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: #111c30;
+            border: 1px solid #263449;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        th, td {
+            padding: 17px 20px;
+            text-align: left;
+            border-bottom: 1px solid #263449;
+            font-size: 14px;
+        }
+
+        th {
+            color: #94a3b8;
+            font-weight: normal;
+        }
+
+        .status {
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status.success {
+            background: #123b2c;
+        }
+
+        .status.failed {
+            background: #451e25;
+        }
+
+        .footer {
+            color: #64748b;
+            text-align: center;
+            margin-top: 30px;
+            font-size: 12px;
+        }
+
+        .error {
+            color: #f87171;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 800px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            header {
+                padding: 18px 5%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">CARGO<span>WATCH</span></div>
+    <div class="live">● LIVE MONITORING</div>
+</header>
+
+<main>
+
+    <section class="heading">
+        <h1>Operations Dashboard</h1>
+        <p>Air Cargo Operations Monitoring Platform</p>
+    </section>
+
+    <section class="stats">
+
+        <div class="card">
+            <p>Total Events</p>
+            <h2 id="total-events">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Successful Events</p>
+            <h2 class="success" id="successful-events">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Failed Events</p>
+            <h2 class="failed" id="failed-events">--</h2>
+        </div>
+
+        <div class="card">
+            <p>Success Rate</p>
+            <h2 id="success-rate">--</h2>
+        </div>
+
+    </section>
+
+    <section>
+        <h2 class="section-title">Recent Cargo Activity</h2>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>AWB Number</th>
+                        <th>Event</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+
+                <tbody id="events-table">
+                    <tr>
+                        <td colspan="5">Loading cargo events...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p id="error-message" class="error"></p>
+    </section>
+
+    <div class="footer">
+        CargoWatch | AWS Cloud Operations Monitoring
+    </div>
+
+</main>
+
+<script>
+    async function loadCargoEvents() {
+        const errorMessage = document.getElementById("error-message");
+
+        try {
+            const response = await fetch("/api/cargo/events");
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve cargo events.");
+            }
+
+            const data = await response.json();
+            const summary = data.summary;
+            const events = data.events;
+
+            document.getElementById("total-events").textContent =
+                summary.total_events;
+
+            document.getElementById("successful-events").textContent =
+                summary.successful_events;
+
+            document.getElementById("failed-events").textContent =
+                summary.failed_events;
+
+            const successRate = summary.total_events > 0
+                ? Math.round(
+                    (summary.successful_events / summary.total_events) * 100
+                )
+                : 0;
+
+            document.getElementById("success-rate").textContent =
+                successRate + "%";
+
+            const table = document.getElementById("events-table");
+            table.innerHTML = "";
+
+            events.forEach(event => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    event.awb,
+                    event.event,
+                    event.location,
+                    event.status,
+                    new Date(event.timestamp).toLocaleString()
+                ];
+
+                values.forEach((value, index) => {
+                    const cell = document.createElement("td");
+
+                    if (index === 3) {
+                        const badge = document.createElement("span");
+                        badge.className = "status " +
+                            (event.status === "SUCCESS" ? "success" : "failed");
+                        badge.textContent = event.status;
+                        cell.appendChild(badge);
+                    } else {
+                        cell.textContent = value;
+                    }
+
+                    row.appendChild(cell);
+                });
+
+                table.appendChild(row);
+            });
+
+            errorMessage.textContent = "";
+
+        } catch (error) {
+            errorMessage.textContent = error.message;
+        }
+    }
+
+    loadCargoEvents();
+    setInterval(loadCargoEvents, 30000);
+</script>
+
+</body>
+</html>
