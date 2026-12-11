@@ -1,5 +1,5 @@
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from datetime import datetime, timezone
 
 from app.events import get_cargo_events, get_event_summary
@@ -9,12 +9,7 @@ app = Flask(__name__)
 
 @app.route("/")
 def home():
-    return jsonify({
-        "application": "CargoWatch",
-        "description": "Air Cargo Operations Monitoring Platform",
-        "version": "1.0.0",
-        "status": "running"
-    })
+    return render_template("index.html")
 
 
 @app.route("/health")
