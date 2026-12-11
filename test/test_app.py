@@ -33,3 +33,16 @@ def test_cargo_events_endpoint(client):
     assert response.status_code == 200
     assert "summary" in response.json
     assert "events" in response.json
+
+def test_incidents_endpoint(client):
+    response = client.get("/api/incidents")
+
+    assert response.status_code == 200
+    assert response.json["total_incidents"] >= 1
+
+    incidents = response.json["incidents"]
+
+    assert len(incidents) >= 1
+    assert incidents[0]["severity"] == "HIGH"
+    assert incidents[0]["status"] == "OPEN"
+    assert incidents[0]["awb"]
