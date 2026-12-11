@@ -53,7 +53,7 @@ resource "aws_ecs_task_definition" "cargowatch" {
   container_definitions = jsonencode([
     {
       name      = "cargowatch"
-      image     = "${aws_ecr_repository.cargowatch.repository_url}@sha256:0361772326cde1d70e2a0c268d00e91b9c20d930b742e118474213aac50ace7b"
+      image     = "${aws_ecr_repository.cargowatch.repository_url}@sha256:08f32d5b9fe99f6bdeab55b2831b9d30e9191d446efe47f7e79183fc59823e26"
       essential = true
 
       portMappings = [
